@@ -19,8 +19,18 @@ You also need:
 - **A microSD card**, formatted as FAT32. Cards over 32 GB usually come as
   exFAT, which won't work until you reformat them.
 - **A USB-C cable that carries data**, not a charge-only one.
-- Hookup wire, a soldering iron, and a multimeter. A breadboard helps for the
-  first try.
+- **Wired headphones** with a 3.5 mm plug.
+
+For soldering it together:
+
+- Soldering iron, thin solder (0.6-0.8 mm), and flux
+- Stranded silicone wire, 28 or 30 AWG, in several colors
+- Heat-shrink tubing and Kapton tape, to keep the boards from shorting together
+- Desoldering braid, for fixing mistakes
+- A multimeter
+
+You don't need header pins or a breadboard: wires are soldered straight to the
+boards.
 
 ## Why these parts
 

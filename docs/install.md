@@ -1,7 +1,7 @@
 # Load the software
 
-You can do this with only the main board plugged in. The player will show or
-log an error for each missing part, but that's a good way to test the board.
+Do this first, with only the main board, before you solder anything to it. Then
+follow the [build order](wiring.md#build-order) to add the other parts.
 
 ## Put the board in download mode
 

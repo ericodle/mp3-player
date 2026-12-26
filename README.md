@@ -27,9 +27,10 @@ It doesn't do Bluetooth, album art, playlists, or formats other than MP3.
 ## Make one
 
 1. **[Buy the parts](docs/parts.md)**: about US$65-70, plus a battery and SD card.
-2. **[Wire it up](docs/wiring.md)**: 25 wires, with checks before you power it on.
-3. **[Load the software](docs/install.md)**: from a browser, with nothing to install,
-   or build it yourself.
+2. **[Load the software](docs/install.md)** onto the main board: from a browser, with
+   nothing to install, or build it yourself.
+3. **[Solder it together](docs/wiring.md)**: 25 connections, one part at a time, with a
+   test after each. No breadboard needed.
 
 ## Try it without any hardware
 
