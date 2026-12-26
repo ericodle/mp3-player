@@ -54,6 +54,28 @@ static void test_seek(const char *mp3)
     mp3file_close(m);
 }
 
+// Damaged files must be refused, not played as noise. Fixed seed: a failure repeats.
+static void test_junk(void)
+{
+    static uint8_t b[60000];
+    uint32_t x = 2463534242u;
+    int opened = 0;
+    for (int k = 0; k < 400; k++) {
+        for (size_t i = 0; i < sizeof b; i++) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; b[i] = x >> 24; }
+        FILE *f = fopen(P("ref/junk.mp3"), "wb");
+        CHECK(f);
+        if (!f) return;
+        fwrite(b, 1, sizeof b, f);
+        fclose(f);
+        mp3file_t *m = mp3file_open(P("ref/junk.mp3"));
+        opened += m != NULL;
+        mp3file_close(m);
+    }
+    remove(P("ref/junk.mp3"));
+    printf("  400 junk files: %d mistaken for music\n", opened);
+    CHECK(opened == 0);
+}
+
 static const track_t *by_title(const library_t *l, const char *t)
 {
     for (uint32_t i = 0; i < l->count; i++)
@@ -349,7 +371,8 @@ int main(int argc, char **argv)
     test_decode("Edge/art.mp3", NULL, 3 * 44100, 44100);
     test_seek("Alpha/First/01.mp3");
     test_seek("Alpha/First/02.mp3");
-    CHECK(!mp3file_open(P("Edge/garbage.mp3")) || true);         // must not crash
+    CHECK(!mp3file_open(P("Edge/garbage.mp3")));
+    test_junk();
     CHECK(!mp3file_open(P("Edge/empty.mp3")));
     CHECK(!mp3file_open(P("nope.mp3")));
     library_t l;

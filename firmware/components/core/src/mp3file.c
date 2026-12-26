@@ -170,8 +170,9 @@ mp3file_t *mp3file_open(const char *path)
         if (m->len < 4) break;
         const uint8_t *f = m->buf + m->head;
         if (parse_header(f, &h) &&
-            (h.bytes + 4 > m->len ||
-             (parse_header(f + h.bytes, &h2) && h2.rate == h.rate && h2.spf == h.spf))) {
+            (h.bytes == m->len ||              // the only frame in the file
+             (h.bytes + 4 <= m->len && parse_header(f + h.bytes, &h2) &&
+              h2.rate == h.rate && h2.spf == h.spf))) {
             m->start = m->toc_start = m->file_off - m->len;
             m->rate = h.rate;
             m->spf = h.spf;
