@@ -75,6 +75,7 @@ New and deleted files are noticed on their own.
 | "DAC not found" | Check SDA, SCL, RST, 3V3, and GND on the DAC |
 | "Can't read the card" | Reformat it as FAT32; exFAT isn't supported |
 | Screen is lit but blank | Check SCK, MOSI, CS, D/C, and RST |
+| Screen shows speckles or wrong colors | Shorten its wires, or lower `LCD_CLOCK_HZ` in `firmware/main/display.c` |
 | Screen is upside down | Swap the `mirror` arguments in `firmware/main/display.c` |
 | Wheel goes the wrong way | Set `ENC_DIRECTION` to -1 in `firmware/main/board.h` |
 | Two clicks to move one row | Set `ENC_COUNTS_PER_DETENT` to 4 in the same file |

@@ -13,6 +13,9 @@
 #define W 320
 #define H 240
 #define BUF_BYTES (W * 24 * 2)
+// The breakout's level shifter is slow at 3.3 V, and hand-soldered wires don't
+// help, so stay well below the panel's limit. A full redraw takes about 60 ms.
+#define LCD_CLOCK_HZ (20 * 1000 * 1000)
 
 static const char *TAG = "display";
 static esp_lcd_panel_handle_t panel;
@@ -49,7 +52,7 @@ esp_err_t display_init(void)
     lv_display_t *disp = lv_display_create(W, H);
     esp_lcd_panel_io_handle_t io;
     esp_lcd_panel_io_spi_config_t ic = {
-        .cs_gpio_num = PIN_LCD_CS, .dc_gpio_num = PIN_LCD_DC, .spi_mode = 0, .pclk_hz = 40000000,
+        .cs_gpio_num = PIN_LCD_CS, .dc_gpio_num = PIN_LCD_DC, .spi_mode = 0, .pclk_hz = LCD_CLOCK_HZ,
         .trans_queue_depth = 4, .lcd_cmd_bits = 8, .lcd_param_bits = 8,
         .on_color_trans_done = flush_done, .user_ctx = disp,
     };

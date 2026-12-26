@@ -50,7 +50,7 @@ goes in the slot on the main board.
 
 ### Wheel (ANO encoder on its breakout)
 
-Solder the wheel to its breakout first, before any wires.
+If you bought the wheel and breakout separately, solder them together first.
 
 | Wheel pin | Board pin | Purpose |
 |---|---|---|
@@ -81,7 +81,7 @@ and GND are **not** shorted together.
 | 2 | Solder the screen | "DAC not found" |
 | 3 | Solder the DAC | "No SD card" |
 | 4 | Insert a FAT32 card with some MP3s, then tap RESET | The main menu |
-| 5 | Solder the wheel to its breakout, then wire the breakout | You can scroll and play a song |
+| 5 | Solder the wheel | You can scroll and play a song |
 | 6 | Check the battery's polarity, then plug it in | It runs without USB |
 
 If you see something else, stop and fix it before adding the next part. The
