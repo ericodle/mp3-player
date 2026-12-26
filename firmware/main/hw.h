@@ -7,16 +7,10 @@
 #include "sdmmc_cmd.h"
 #include "ui.h"
 
-// dac.c: TLV320DAC3100 headphone DAC
-esp_err_t dac_init(i2c_master_bus_handle_t bus);
-esp_err_t dac_set_rate(int hz);         // bit clock must be running; leaves it unmuted
-void dac_set_volume(int volume);        // 0 .. VOLUME_MAX
-void dac_mute(bool mute);
-void dac_off(void);
-
-// audio.c: decoder task -> chunk queue -> I2S task
-esp_err_t audio_init(void);             // starts I2S so the DAC has a clock
+// audio.c: decoder task -> chunk queue -> output task -> VS1053
+esp_err_t audio_init(void);             // ESP_ERR_NOT_FOUND if the chip doesn't answer
 esp_err_t audio_start(player_t *p);     // starts the tasks
+void audio_off(void);                   // for sleep; there is no way back but a restart
 void audio_lock(void);
 void audio_unlock(void);
 

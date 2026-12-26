@@ -72,14 +72,15 @@ New and deleted files are noticed on their own.
 | Problem | Try |
 |---|---|
 | Computer doesn't see the board | Try another cable; many only charge. Then repeat download mode |
-| "DAC not found" | Check SDA, SCL, RST, 3V3, and GND on the DAC |
+| "Audio board not found" | Check every wire to the audio board, especially the unlabeled 3V and GND pads |
 | "Can't read the card" | Reformat it as FAT32; exFAT isn't supported |
-| Screen is lit but blank | Check SCK, MOSI, CS, D/C, and RST |
+| Screen is lit but blank | Check SCK, MOSI, CS, and D/C |
 | Screen shows speckles or wrong colors | Shorten its wires, or lower `LCD_CLOCK_HZ` in `firmware/main/display.c` |
 | Screen is upside down | Swap the `mirror` arguments in `firmware/main/display.c` |
 | Wheel goes the wrong way | Set `ENC_DIRECTION` to -1 in `firmware/main/board.h` |
 | Two clicks to move one row | Set `ENC_COUNTS_PER_DETENT` to 4 in the same file |
 | Some buttons do nothing | Wire both COMA and COMB to GND |
+| Menus work but there is no sound | Turn the wheel on the Now Playing screen to raise the volume, then check XDCS |
 | Sound skips | Try a faster card. The log prints the decoder's CPU use every 30 s |
 
 Still stuck? Open an issue with the log. To see it, connect with any serial

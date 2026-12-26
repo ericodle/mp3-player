@@ -1,5 +1,5 @@
 // Wiring for the SparkFun Thing Plus ESP32-S3 (WRL-24408).
-// Every header pin is spoken for except TX/RX (43/44), kept for debugging.
+// Every header pin is spoken for. The log comes out over USB.
 #pragma once
 
 // On the board: microSD slot
@@ -12,22 +12,27 @@
 #define PIN_SD_DET   48         // high = card present
 #define PIN_PERIPH_EN 45        // 3.3V_P rail: SD card, fuel gauge pull-ups
 
-// I2C: DAC (0x18) and the on-board MAX17048 fuel gauge (0x36)
+// On the board: I2C to the MAX17048 fuel gauge (0x36)
 #define PIN_SDA      8
 #define PIN_SCL      9
 
-// TLV320DAC3100 breakout
-#define PIN_I2S_BCK  4
-#define PIN_I2S_WS   5
-#define PIN_I2S_DOUT 6
-#define PIN_DAC_RST  7
+// VS1053 audio board (Adafruit Music Maker FeatherWing, headphone version).
+// The ESP32 sends boot messages on 43, so that has to be a line the audio board
+// listens to (MOSI); the audio chip is reset afterward. 44 is an input at boot.
+#define PIN_VS_SCK   4
+#define PIN_VS_XCS   5          // "MP3CS"
+#define PIN_VS_XDCS  6
+#define PIN_VS_DREQ  7
+#define PIN_VS_RST   14         // held low in sleep, so must be an RTC pin (0-21)
+#define PIN_VS_MOSI  43
+#define PIN_VS_MISO  44
 
 // 2.0" ST7789 screen
 #define PIN_LCD_SCK  12
 #define PIN_LCD_MOSI 11
 #define PIN_LCD_CS   10
 #define PIN_LCD_DC   13
-#define PIN_LCD_RST  14
+#define PIN_LCD_RST  -1         // the breakout resets itself at power-up
 #define PIN_LCD_BL   21
 
 // ANO wheel. COMA and COMB go to GND.

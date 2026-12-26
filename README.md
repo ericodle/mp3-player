@@ -1,6 +1,6 @@
 # mp3-player
 
-A pocket MP3 player you can build yourself: an ESP32-S3, a real headphone DAC,
+A pocket MP3 player you can build yourself: an ESP32-S3, a headphone audio board,
 a 2-inch color screen, and an iPod-style click wheel. Every part is a
 ready-made board, so it's soldering and wiring, with no custom PCB.
 
@@ -8,7 +8,7 @@ ready-made board, so it's soldering and wiring, with no custom PCB.
 
 > **Status: prototype, not yet tested on real hardware.** The firmware builds,
 > and its decoder, library, player, and screens are tested on a PC. The drivers
-> for the DAC, screen, wheel, SD card, and battery come from the datasheets and
+> for the audio board, screen, wheel, SD card, and battery come from the datasheets and
 > have not run on a finished player yet. If you build one, please open an issue
 > and say how it went.
 
@@ -26,10 +26,10 @@ It doesn't do Bluetooth, album art, playlists, or formats other than MP3.
 
 ## Make one
 
-1. **[Buy the parts](docs/parts.md)**: about US$65-70, plus a battery and SD card.
+1. **[Buy the parts](docs/parts.md)**: about US$80, plus a battery and SD card.
 2. **[Load the software](docs/install.md)** onto the main board: from a browser, with
    nothing to install, or build it yourself.
-3. **[Solder it together](docs/wiring.md)**: 25 connections, one part at a time, with a
+3. **[Solder it together](docs/wiring.md)**: 26 connections, one part at a time, with a
    test after each. No breadboard needed.
 
 ## Try it without any hardware

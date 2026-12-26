@@ -84,14 +84,14 @@ static void go_to_sleep(void)
     audio_unlock();
     state_save();
     display_off();
-    dac_off();
+    audio_off();
     audio_lock();                                       // stops the decoder for good
     storage_unmount();
-    // Keep the backlight and DAC off while the chip is asleep.
+    // Keep the backlight and audio chip off while the chip is asleep.
     gpio_set_direction(PIN_LCD_BL, GPIO_MODE_OUTPUT);
     gpio_set_level(PIN_LCD_BL, 0);
     gpio_hold_en(PIN_LCD_BL);
-    gpio_hold_en(PIN_DAC_RST);
+    gpio_hold_en(PIN_VS_RST);
     while (!gpio_get_level(PIN_BTN_CENTER) || !gpio_get_level(PIN_BTN_DOWN)) vTaskDelay(10);
     rtc_gpio_pullup_en(PIN_BTN_CENTER);
     rtc_gpio_pulldown_dis(PIN_BTN_CENTER);
@@ -144,7 +144,7 @@ void app_main(void)
     uint32_t mode = boot_mode;
     boot_mode = 0;
     gpio_hold_dis(PIN_LCD_BL);
-    gpio_hold_dis(PIN_DAC_RST);
+    gpio_hold_dis(PIN_VS_RST);
     rtc_gpio_deinit(PIN_BTN_CENTER);
     gpio_set_direction(PIN_PERIPH_EN, GPIO_MODE_OUTPUT);
     gpio_set_level(PIN_PERIPH_EN, 1);
@@ -165,8 +165,7 @@ void app_main(void)
                                   .flags.enable_internal_pullup = true};
     ESP_ERROR_CHECK(i2c_new_master_bus(&bc, &bus));
     battery_init(bus);
-    ESP_ERROR_CHECK(audio_init());                      // the DAC needs the bit clock
-    if (dac_init(bus) != ESP_OK) fatal("DAC not found", "Check its wiring: SDA, SCL, RST, 3.3V, and GND.");
+    if (audio_init() != ESP_OK) fatal("Audio board not found", "Check its wiring: 3V, GND, SCK, MOSI, MISO, MP3CS, DREQ, and rst.");
     e = storage_mount();
     if (e == ESP_ERR_NOT_FOUND) fatal("No SD card", "Insert a card, then press the center button.");
     if (e != ESP_OK) fatal("Can't read the card", "Format it as FAT32, then press the center button.");
@@ -203,11 +202,13 @@ void app_main(void)
         if (want != light) display_backlight(light = want);
 
         static player_state_t was;
-        if (player.state != was || now - last_save > 60000) {   // on pause, and once a minute
-            was = player.state;
+        // Never while playing: a flash write stalls both cores for longer than
+        // the audio chip's 12 ms buffer lasts.
+        if (player.state != PLAYER_PLAYING && (player.state != was || now - last_save > 60000)) {
             last_save = now;
             state_save();
         }
+        was = player.state;
         if (player.state == PLAYER_PLAYING) last_play = now;
         if (now - last_play > SLEEP_MS && idle > SLEEP_MS) go_to_sleep();
 

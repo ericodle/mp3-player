@@ -11,26 +11,38 @@ The board has only **one 3V3 pin and one GND pin**, and all three parts share
 them. Solder one wire to each, splice the branches onto it, and cover the joints
 with heat-shrink. Use 3V3 for power, not VBATT or VUSB.
 
-- 3V3 goes to the DAC and the screen.
-- GND goes to the DAC, the screen, COMA, and COMB.
+- 3V3 goes to the audio board and the screen.
+- GND goes to the audio board, the screen, COMA, and COMB.
 
 Lay the parts out in their final positions before cutting any wire, and keep
 wires under about 10 cm (4 in), especially the screen's.
 
-### Headphone DAC (TLV320DAC3100)
+### Audio board (Music Maker FeatherWing)
 
-| DAC pin | Board pin |
+| Audio board pad | Board pin |
 |---|---|
-| VIN | 3V3 |
+| 3V | 3V3 |
 | GND | GND |
-| SCL | 9 (SCL) |
-| SDA | 8 (SDA) |
-| BCK | 4 |
-| WSEL | 5 |
-| DIN | 6 |
-| RST | 7 |
+| SCK | 4 |
+| MP3CS | 5 |
+| XDCS | 6 |
+| DREQ | 7 |
+| rst | 14 |
+| MOSI | 43 (TXO) |
+| MISO | 44 (RXI) |
+| MIDI | 3V3 |
 
-Leave MCK unconnected: the DAC makes its own clock from BCK.
+**The 3V and GND pads aren't labeled.** Hold the board with the headphone jack on
+the left and the reset button at the top. Along the bottom edge, counting from the
+left, **3V is the 2nd pad and GND is the 4th**. Adafruit has a
+[photo with them highlighted](https://learn.adafruit.com/adafruit-music-maker-featherwing/pinouts#power-pins-2575143).
+
+- Most pads come in connected pairs, so you can solder to either one.
+- rst is the single pad near the middle, next to the big chip.
+- MIDI is an unused input that shouldn't be left floating. A short wire to the
+  audio board's own 3V pad is enough. Leave the MIDI solder jumper open.
+- The G pads next to the headphone jack are for audio only. Don't use them as GND.
+- Leave SD CS unconnected. The music card goes in the main board's slot, not this one.
 
 ### Screen (2.0" ST7789)
 
@@ -42,10 +54,9 @@ Leave MCK unconnected: the DAC makes its own clock from BCK.
 | MOSI | 11 (PICO) |
 | CS | 10 |
 | D/C | 13 (POCI) |
-| RST | 14 |
 | BL | 21 |
 
-Leave MISO and SDCS unconnected. The screen's own SD slot isn't used: the card
+Leave RST, MISO, and SDCS unconnected; the screen resets itself. The screen's own SD slot isn't used: the card
 goes in the slot on the main board.
 
 ### Wheel (ANO encoder on its breakout)
@@ -67,7 +78,7 @@ If you bought the wheel and breakout separately, solder them together first.
 COMA and COMB are **not** joined on the breakout. Wire both, or half the
 buttons won't work.
 
-That uses every free pin except 43 (TX) and 44 (RX), which carry debug output.
+That uses every pin on the board. The log comes out over USB.
 
 ## Build order
 
@@ -78,8 +89,8 @@ and GND are **not** shorted together.
 | Step | Do this | What you should see |
 |---|---|---|
 | 1 | [Load the software](install.md) onto the bare main board | Flashing finishes without errors |
-| 2 | Solder the screen | "DAC not found" |
-| 3 | Solder the DAC | "No SD card" |
+| 2 | Solder the screen | "Audio board not found" |
+| 3 | Solder the audio board | "No SD card" |
 | 4 | Insert a FAT32 card with some MP3s, then tap RESET | The main menu |
 | 5 | Solder the wheel | You can scroll and play a song |
 | 6 | Check the battery's polarity, then plug it in | It runs without USB |

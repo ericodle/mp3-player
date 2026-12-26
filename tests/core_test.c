@@ -4,10 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "buttons.h"
-#include "dac_clock.h"
 #include "id3.h"
 #include "library.h"
 #include "player.h"
+#include "vs1053.h"
 
 static int fails, checks;
 #define CHECK(c) do { checks++; if (!(c)) { fails++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
@@ -240,24 +240,101 @@ static void test_buttons(void)
     CHECK(clicks == 1 && holds == 1 && reps == 3);               // a hold is not also a click
 }
 
-static void test_dac_clock(void)
+// A stand-in VS1053: checks every rule the datasheet sets for the bus, drains
+// its buffer in simulated time, and records the audio it would have played.
+static struct {
+    bool present, in_reset, hang, starved;
+    uint16_t reg[16];
+    int fifo, rate, cancel_left, bad, starts, ms;
+    uint8_t head[44];
+    int head_n;
+    uint8_t *pcm;
+    int pcm_n;
+} F;
+static bool fk_dreq(void) { return F.present && !F.in_reset && !F.hang && 2048 - F.fifo >= 32; }
+static void fk_reset(bool on)
 {
-    static const int rates[] = {8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000};
-    for (int i = 0; i < 9; i++) {            // limits from the TLV320DAC3100 datasheet
-        dac_clock_t c;
-        int fs = rates[i];
-        CHECK(dac_clock_for_rate(fs, &c));
-        double bclk = fs * 64.0, pll = bclk * c.r * c.j;
-        CHECK(bclk >= 512e3 && bclk <= 20e6);
-        CHECK(pll >= 80e6 && pll <= 110e6);
-        CHECK(c.r * c.j >= 4 && c.r * c.j <= 259);
-        CHECK(pll == (double)fs * c.ndac * c.mdac * c.dosr);
-        CHECK(c.dosr % 8 == 0 && (double)c.dosr * fs > 2.8e6 && (double)c.dosr * fs < 6.2e6);
-        CHECK(c.mdac * c.dosr / 32 >= 8);
-        CHECK(pll / c.ndac <= 49.152e6);
+    F.in_reset = on;
+    memset(F.reg, 0, sizeof F.reg);
+    F.reg[0] = 0x4800; F.reg[1] = 0x0040;
+    F.fifo = F.rate = F.cancel_left = F.head_n = 0;
+}
+static void fk_delay(int ms)
+{
+    F.ms += ms;
+    F.fifo -= F.rate ? F.rate * 4 * ms / 1000 : F.fifo;
+    if (F.fifo < 0) { F.fifo = 0; if (F.rate) F.starved = true; }
+}
+static void fk_sci(const uint8_t *tx, uint8_t *rx)
+{
+    memset(rx, 0xFF, 4);
+    if (!F.present) return;
+    if (!fk_dreq()) F.bad++;
+    uint8_t r = tx[1] & 15;
+    if (tx[0] == 2) {
+        F.reg[r] = tx[2] << 8 | tx[3];
+        if (r == 0 && (F.reg[0] & 8)) F.cancel_left = 300;
+    } else if (tx[0] == 3) {
+        uint16_t v = r == 6 && F.reg[7] == 0x1E06 ? 0 : F.reg[r];
+        rx[2] = v >> 8; rx[3] = v & 0xFF;
+    } else F.bad++;
+}
+static void fk_sdi(const uint8_t *d, int n)
+{
+    if (!fk_dreq() || n > 32 || n < 1) F.bad++;
+    if (F.cancel_left) {
+        F.cancel_left -= n;
+        if (F.cancel_left <= 0) { F.cancel_left = 0; F.reg[0] &= ~8; F.rate = F.fifo = F.head_n = 0; }
+        return;
     }
-    dac_clock_t c;
-    CHECK(!dac_clock_for_rate(96000, &c));
+    for (int i = 0; i < n; i++) {
+        if (F.rate) { F.pcm[F.pcm_n++] = d[i]; F.fifo++; continue; }
+        if (F.head_n < 4 && d[i] != "RIFF"[F.head_n]) { F.head_n = 0; continue; }
+        F.head[F.head_n++] = d[i];
+        if (F.head_n < 44) continue;
+        uint8_t *h = F.head;
+        F.rate = h[24] | h[25] << 8;
+        F.starts++;
+        CHECK(!memcmp(h + 8, "WAVEfmt ", 8) && !memcmp(h + 36, "data", 4) && h[20] == 1 && h[22] == 2 && h[34] == 16);
+        CHECK(h[40] == 0xFF && h[41] == 0xFF && h[42] == 0xFF && h[43] == 0xFF);
+        CHECK((h[28] | h[29] << 8 | h[30] << 16) == F.rate * 4 && h[32] == 4);
+    }
+}
+static const vs1053_io_t fk = {fk_sci, fk_sdi, fk_dreq, fk_reset, fk_delay};
+
+static void test_vs1053(void)
+{
+    static int16_t tone[MP3_MAX_FRAMES * 2];
+    for (int i = 0; i < MP3_MAX_FRAMES * 2; i++) tone[i] = i * 37 - 20000;
+    F.pcm = malloc(4 << 20);
+    CHECK(!vs1053_init(&fk));                        // nothing connected
+    F.present = true;
+    CHECK(vs1053_init(&fk));
+    CHECK(F.reg[3] == 0x8800 && F.reg[11] == 0xFEFE);
+    CHECK(!vs1053_write(tone, 10));                  // not started yet
+    static const int rates[] = {44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000};
+    for (int r = 0; r < 9; r++) {                    // each switch cancels the last stream
+        F.pcm_n = 0;
+        F.starved = false;
+        CHECK(vs1053_start(rates[r]) && F.rate == rates[r] && F.starts == r + 1);
+        int t0 = F.ms, blocks = 20;
+        for (int i = 0; i < blocks; i++) CHECK(vs1053_write(tone, MP3_MAX_FRAMES));
+        CHECK(F.pcm_n == blocks * (int)sizeof tone && !F.starved);
+        for (int i = 0; i < blocks; i++) CHECK(!memcmp(F.pcm + i * sizeof tone, tone, sizeof tone));
+        double want = (blocks * sizeof tone - 2048.0) * 1000 / (rates[r] * 4);
+        CHECK(fabs(F.ms - t0 - want) < 5);           // paced by the chip, in real time
+    }
+    CHECK(!vs1053_start(96000));
+    CHECK(vs1053_set_volume(VOLUME_MAX) && F.reg[11] == 0x0000);
+    CHECK(vs1053_set_volume(VOLUME_MAX - 1) && F.reg[11] == 0x0303);     // 1.5 dB
+    CHECK(vs1053_set_volume(1) && F.reg[11] == 0x7575);
+    CHECK(vs1053_set_volume(0) && F.reg[11] == 0xFEFE);
+    CHECK(F.bad == 0);                               // never spoke while DREQ was low
+    F.hang = true;                                   // a dead chip must not hang the player
+    CHECK(!vs1053_write(tone, MP3_MAX_FRAMES) && !vs1053_set_volume(5));
+    F.hang = false;
+    CHECK(vs1053_init(&fk) && vs1053_start(44100) && vs1053_write(tone, 100));
+    free(F.pcm);
 }
 
 int main(int argc, char **argv)
@@ -281,7 +358,7 @@ int main(int argc, char **argv)
     library_free(&l);
     test_ascii();
     test_buttons();
-    test_dac_clock();
+    test_vs1053();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
