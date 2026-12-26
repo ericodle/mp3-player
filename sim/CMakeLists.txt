@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.16)
+project(mp3_player_sim C CXX)
+set(CMAKE_C_STANDARD 11)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components/core)
+set(LVGL ${CMAKE_CURRENT_SOURCE_DIR}/third_party/lvgl)
+if(NOT EXISTS ${LVGL}/lvgl.h)
+  message(FATAL_ERROR "LVGL is missing: run sim/get_lvgl.sh")
+endif()
+file(GLOB CORE_SRC ${CORE}/src/*.c)
+list(REMOVE_ITEM CORE_SRC ${CORE}/src/ui.c)
+file(GLOB_RECURSE LVGL_SRC ${LVGL}/src/*.c)
+
+add_library(core STATIC ${CORE_SRC})
+target_include_directories(core PUBLIC ${CORE}/include PRIVATE ${CORE}/third_party)
+target_compile_options(core PRIVATE -Wall -Wextra -Wno-sign-compare)
+target_link_libraries(core PUBLIC m)
+
+add_library(lvgl STATIC ${LVGL_SRC})
+target_include_directories(lvgl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${LVGL})
+target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
+
+find_package(X11 REQUIRED)
+find_package(Threads REQUIRED)
+add_executable(sim sim.c ${CORE}/src/ui.c)
+target_compile_options(sim PRIVATE -Wall)
+target_link_libraries(sim core lvgl X11::X11 Threads::Threads)
+
+add_executable(core_test ../tests/core_test.c)
+target_link_libraries(core_test core)
+
+# Same tests with memory and undefined-behavior checks.
+add_executable(core_test_asan ../tests/core_test.c ${CORE_SRC})
+target_include_directories(core_test_asan PRIVATE ${CORE}/include ${CORE}/third_party)
+target_compile_options(core_test_asan PRIVATE -fsanitize=address,undefined -g -O1)
+target_link_options(core_test_asan PRIVATE -fsanitize=address,undefined)
+target_link_libraries(core_test_asan m)
